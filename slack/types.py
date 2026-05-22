@@ -14,6 +14,7 @@ class SlackEvent:
     subtype: Optional[str]
     bot_id: Optional[str]
     thread_ts: Optional[str]
+    ts: Optional[str]
 
     @classmethod
     def from_payload(cls, payload: dict) -> Optional["SlackEvent"]:
@@ -42,6 +43,7 @@ class SlackEvent:
             subtype=event.get("subtype"),
             bot_id=event.get("bot_id"),
             thread_ts=event.get("thread_ts"),
+            ts=event.get("ts"),
         )
 
     def is_bot(self) -> bool:
@@ -59,14 +61,17 @@ class SlackEvent:
 
     def clean_text(self) -> str:
         """
-        Lowercased text with mention stripped if it's an app_mention.
+        Lowercased text with Slack user mentions stripped out.
+        Works whether the mention is at the start, middle, or end.
         """
+        import re
+
         text = self.text.strip()
 
-        if self.type == "app_mention":
-            # Mentions look like "<@U12345> rest of message"
-            parts = text.split(">", 1)
-            if len(parts) == 2:
-                text = parts[1].strip()
+        # Remove Slack user/app mentions like <@U12345>
+        text = re.sub(r"<@[^>]+>", "", text)
+
+        # Normalize extra spaces
+        text = " ".join(text.split())
 
         return text.lower()
